@@ -25,11 +25,11 @@ export const Route = createFileRoute("/")({
         content:
           "Share notes, past papers, assignments and announcements with your students. Subscription-controlled access, admin dashboard and a private file library.",
       },
-      { property: "og:title", content: "EduCore — Secure tutoring platform" },
+      { property: "og:title", content: "EduCore — Secure tutoring platform for students & tutors" },
       {
         property: "og:description",
         content:
-          "Subscription-controlled study library with notes, past papers, assignments and announcements.",
+          "Share notes, past papers, assignments and announcements with your students. Subscription-controlled access, admin dashboard and a private file library.",
       },
     ],
   }),

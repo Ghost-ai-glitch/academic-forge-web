@@ -80,14 +80,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "EduCore — Tutoring platform for notes, papers & assignments" },
+      { title: "EduCore — Secure tutoring platform for students & tutors" },
       {
         name: "description",
         content:
-          "EduCore gives students secure access to notes, past papers and assignments, and gives tutors a full management dashboard.",
+          "Share notes, past papers, assignments and announcements with your students. Subscription-controlled access, admin dashboard and a private file library.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:title", content: "EduCore — Secure tutoring platform for students & tutors" },
+      { name: "twitter:title", content: "EduCore — Secure tutoring platform for students & tutors" },
+      { property: "og:description", content: "Share notes, past papers, assignments and announcements with your students. Subscription-controlled access, admin dashboard and a private file library." },
+      { name: "twitter:description", content: "Share notes, past papers, assignments and announcements with your students. Subscription-controlled access, admin dashboard and a private file library." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c8e1c56d-dfd0-4b3c-8303-59de4d8ce877/id-preview-1d74bbdd--591612a9-84f0-4248-8466-65c854fe4605.lovable.app-1785775488815.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/c8e1c56d-dfd0-4b3c-8303-59de4d8ce877/id-preview-1d74bbdd--591612a9-84f0-4248-8466-65c854fe4605.lovable.app-1785775488815.png" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
