@@ -18,6 +18,7 @@ import { Route as AppLibraryRouteImport } from './routes/_app.library'
 import { Route as AppProfileRouteImport } from './routes/_app.profile'
 import { Route as AppSubscriptionRouteImport } from './routes/_app.subscription'
 import { Route as AppAdminIndexRouteImport } from './routes/_app.admin.index'
+import { Route as AppAdminMaterialsRouteImport } from './routes/_app.admin.materials'
 import { Route as AppAdminStudentsRouteImport } from './routes/_app.admin.students'
 
 const IndexRoute = IndexRouteImport.update({
@@ -64,6 +65,11 @@ const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
   path: '/admin/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminMaterialsRoute = AppAdminMaterialsRouteImport.update({
+  id: '/admin/materials',
+  path: '/admin/materials',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAdminStudentsRoute = AppAdminStudentsRouteImport.update({
   id: '/admin/students',
   path: '/admin/students',
@@ -78,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/library': typeof AppLibraryRoute
   '/profile': typeof AppProfileRoute
   '/subscription': typeof AppSubscriptionRoute
+  '/admin/materials': typeof AppAdminMaterialsRoute
   '/admin/students': typeof AppAdminStudentsRoute
   '/admin/': typeof AppAdminIndexRoute
 }
@@ -89,6 +96,7 @@ export interface FileRoutesByTo {
   '/library': typeof AppLibraryRoute
   '/profile': typeof AppProfileRoute
   '/subscription': typeof AppSubscriptionRoute
+  '/admin/materials': typeof AppAdminMaterialsRoute
   '/admin/students': typeof AppAdminStudentsRoute
   '/admin': typeof AppAdminIndexRoute
 }
@@ -102,6 +110,7 @@ export interface FileRoutesById {
   '/_app/library': typeof AppLibraryRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/subscription': typeof AppSubscriptionRoute
+  '/_app/admin/materials': typeof AppAdminMaterialsRoute
   '/_app/admin/students': typeof AppAdminStudentsRoute
   '/_app/admin/': typeof AppAdminIndexRoute
 }
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/profile'
     | '/subscription'
+    | '/admin/materials'
     | '/admin/students'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/profile'
     | '/subscription'
+    | '/admin/materials'
     | '/admin/students'
     | '/admin'
   id:
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/_app/library'
     | '/_app/profile'
     | '/_app/subscription'
+    | '/_app/admin/materials'
     | '/_app/admin/students'
     | '/_app/admin/'
   fileRoutesById: FileRoutesById
@@ -213,6 +225,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/admin/materials': {
+      id: '/_app/admin/materials'
+      path: '/admin/materials'
+      fullPath: '/admin/materials'
+      preLoaderRoute: typeof AppAdminMaterialsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/admin/students': {
       id: '/_app/admin/students'
       path: '/admin/students'
@@ -229,6 +248,7 @@ interface AppRouteChildren {
   AppLibraryRoute: typeof AppLibraryRoute
   AppProfileRoute: typeof AppProfileRoute
   AppSubscriptionRoute: typeof AppSubscriptionRoute
+  AppAdminMaterialsRoute: typeof AppAdminMaterialsRoute
   AppAdminStudentsRoute: typeof AppAdminStudentsRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
 }
@@ -239,6 +259,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppLibraryRoute: AppLibraryRoute,
   AppProfileRoute: AppProfileRoute,
   AppSubscriptionRoute: AppSubscriptionRoute,
+  AppAdminMaterialsRoute: AppAdminMaterialsRoute,
   AppAdminStudentsRoute: AppAdminStudentsRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
 }
