@@ -18,6 +18,7 @@ import { Route as AppLibraryRouteImport } from './routes/_app.library'
 import { Route as AppProfileRouteImport } from './routes/_app.profile'
 import { Route as AppSubscriptionRouteImport } from './routes/_app.subscription'
 import { Route as AppAdminIndexRouteImport } from './routes/_app.admin.index'
+import { Route as AppAdminAnnouncementsRouteImport } from './routes/_app.admin.announcements'
 import { Route as AppAdminMaterialsRouteImport } from './routes/_app.admin.materials'
 import { Route as AppAdminStudentsRouteImport } from './routes/_app.admin.students'
 
@@ -65,6 +66,11 @@ const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
   path: '/admin/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminAnnouncementsRoute = AppAdminAnnouncementsRouteImport.update({
+  id: '/admin/announcements',
+  path: '/admin/announcements',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAdminMaterialsRoute = AppAdminMaterialsRouteImport.update({
   id: '/admin/materials',
   path: '/admin/materials',
@@ -84,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/library': typeof AppLibraryRoute
   '/profile': typeof AppProfileRoute
   '/subscription': typeof AppSubscriptionRoute
+  '/admin/announcements': typeof AppAdminAnnouncementsRoute
   '/admin/materials': typeof AppAdminMaterialsRoute
   '/admin/students': typeof AppAdminStudentsRoute
   '/admin/': typeof AppAdminIndexRoute
@@ -96,6 +103,7 @@ export interface FileRoutesByTo {
   '/library': typeof AppLibraryRoute
   '/profile': typeof AppProfileRoute
   '/subscription': typeof AppSubscriptionRoute
+  '/admin/announcements': typeof AppAdminAnnouncementsRoute
   '/admin/materials': typeof AppAdminMaterialsRoute
   '/admin/students': typeof AppAdminStudentsRoute
   '/admin': typeof AppAdminIndexRoute
@@ -110,6 +118,7 @@ export interface FileRoutesById {
   '/_app/library': typeof AppLibraryRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/subscription': typeof AppSubscriptionRoute
+  '/_app/admin/announcements': typeof AppAdminAnnouncementsRoute
   '/_app/admin/materials': typeof AppAdminMaterialsRoute
   '/_app/admin/students': typeof AppAdminStudentsRoute
   '/_app/admin/': typeof AppAdminIndexRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/profile'
     | '/subscription'
+    | '/admin/announcements'
     | '/admin/materials'
     | '/admin/students'
     | '/admin/'
@@ -136,6 +146,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/profile'
     | '/subscription'
+    | '/admin/announcements'
     | '/admin/materials'
     | '/admin/students'
     | '/admin'
@@ -149,6 +160,7 @@ export interface FileRouteTypes {
     | '/_app/library'
     | '/_app/profile'
     | '/_app/subscription'
+    | '/_app/admin/announcements'
     | '/_app/admin/materials'
     | '/_app/admin/students'
     | '/_app/admin/'
@@ -225,6 +237,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/admin/announcements': {
+      id: '/_app/admin/announcements'
+      path: '/admin/announcements'
+      fullPath: '/admin/announcements'
+      preLoaderRoute: typeof AppAdminAnnouncementsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/admin/materials': {
       id: '/_app/admin/materials'
       path: '/admin/materials'
@@ -248,6 +267,7 @@ interface AppRouteChildren {
   AppLibraryRoute: typeof AppLibraryRoute
   AppProfileRoute: typeof AppProfileRoute
   AppSubscriptionRoute: typeof AppSubscriptionRoute
+  AppAdminAnnouncementsRoute: typeof AppAdminAnnouncementsRoute
   AppAdminMaterialsRoute: typeof AppAdminMaterialsRoute
   AppAdminStudentsRoute: typeof AppAdminStudentsRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
@@ -259,6 +279,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppLibraryRoute: AppLibraryRoute,
   AppProfileRoute: AppProfileRoute,
   AppSubscriptionRoute: AppSubscriptionRoute,
+  AppAdminAnnouncementsRoute: AppAdminAnnouncementsRoute,
   AppAdminMaterialsRoute: AppAdminMaterialsRoute,
   AppAdminStudentsRoute: AppAdminStudentsRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
