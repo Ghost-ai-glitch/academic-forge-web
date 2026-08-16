@@ -3,6 +3,7 @@ import { useEffect } from "react";
 
 import { AppShell } from "@/components/app-shell";
 import { FullPageLoader } from "@/components/loaders";
+import { WaitingRoom } from "@/components/waiting-room";
 import { useSession } from "@/lib/session";
 
 export const Route = createFileRoute("/_app")({
@@ -11,7 +12,7 @@ export const Route = createFileRoute("/_app")({
 });
 
 function ProtectedLayout() {
-  const { session, loading } = useSession();
+  const { session, loading, profile, isAdmin } = useSession();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -22,9 +23,13 @@ function ProtectedLayout() {
 
   if (loading || !session) return <FullPageLoader label="Preparing your workspace" />;
 
+  // Unapproved (pending/suspended) students wait here until an admin approves them.
+  if (!isAdmin && profile?.status !== "active") return <WaitingRoom />;
+
   return (
     <AppShell>
       <Outlet />
     </AppShell>
   );
 }
+
