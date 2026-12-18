@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Library, Trash2, UploadCloud } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { EmptyState, RowSkeleton } from "@/components/loaders";
@@ -30,6 +30,7 @@ import {
 } from "@/lib/educore";
 import type { MaterialCategory } from "@/lib/educore";
 import { useSession } from "@/lib/session";
+import { publishMaterial, removeMaterial } from "@/lib/material-operations";
 
 export const Route = createFileRoute("/_app/admin/materials")({
   head: () => ({
@@ -38,6 +39,8 @@ export const Route = createFileRoute("/_app/admin/materials")({
       { name: "description", content: "Upload and manage study materials." },
       { property: "og:title", content: "Materials — EduCore admin" },
       { property: "og:description", content: "Upload notes, papers and assignments." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AdminMaterials,
@@ -45,7 +48,7 @@ export const Route = createFileRoute("/_app/admin/materials")({
 
 function AdminMaterials() {
   const { isAdmin, user } = useSession();
-  const { data, isLoading } = useMaterials(true);
+  const { data, isLoading, error: listError, refetch } = useMaterials(isAdmin);
   const queryClient = useQueryClient();
 
   const [title, setTitle] = useState("");
@@ -55,9 +58,12 @@ function AdminMaterials() {
   const [category, setCategory] = useState<MaterialCategory>("notes");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   async function upload(event: React.FormEvent) {
     event.preventDefault();
+    if (!isAdmin || !user || busy) return;
     if (!file) {
       toast.error("Choose a file to upload");
       return;
@@ -78,52 +84,61 @@ function AdminMaterials() {
 
     setBusy(true);
     const safeName = sanitizeFileName(file.name);
-    const path = `${category}/${Date.now()}-${safeName}`;
-    const { error: uploadError } = await supabase.storage.from("materials").upload(path, file, {
-      cacheControl: "3600",
-      upsert: false,
-    });
-    if (uploadError) {
+    const path = `${category}/${crypto.randomUUID()}-${safeName}`;
+    try {
+      await publishMaterial({
+        upload: async () => {
+          const { error } = await supabase.storage.from("materials").upload(path, file, { cacheControl: "3600", upsert: false });
+          if (error) throw error;
+        },
+        save: async () => {
+          const { data: saved, error } = await supabase.from("materials").insert({
+            title: title.trim().slice(0, 120), subject: subject.trim().slice(0, 60),
+            grade: grade.trim().slice(0, 30), description: description.trim().slice(0, 600),
+            category, storage_path: path, file_type: ext, file_size: file.size, uploaded_by: user.id,
+          }).select("id").single();
+          if (error) throw error;
+          if (!saved) throw new Error("The material was not saved. Please try again.");
+        },
+        cleanup: async () => {
+          const { error } = await supabase.storage.from("materials").remove([path]);
+          if (error) throw error;
+        },
+      });
+      toast.success("Material published");
+      setTitle(""); setSubject(""); setGrade(""); setDescription(""); setFile(null);
+      if (fileInput.current) fileInput.current.value = "";
+      await queryClient.invalidateQueries({ queryKey: queryKeys.materials });
+      await writeLog("material_uploaded", title.trim().slice(0, 120));
+    } catch (error) {
+      toast.error("Could not publish material", { description: error instanceof Error ? error.message : "Please try again." });
+    } finally {
       setBusy(false);
-      toast.error("Upload failed", { description: uploadError.message });
-      return;
     }
-
-    const { error } = await supabase.from("materials").insert({
-      title: title.trim().slice(0, 120),
-      subject: subject.trim().slice(0, 60),
-      grade: grade.trim().slice(0, 30),
-      description: description.trim().slice(0, 600),
-      category,
-      storage_path: path,
-      file_type: ext,
-      file_size: file.size,
-      uploaded_by: user?.id ?? null,
-    });
-    setBusy(false);
-    if (error) {
-      toast.error("Could not save the material", { description: error.message });
-      return;
-    }
-    await writeLog("material_uploaded", title.trim().slice(0, 120));
-    await queryClient.invalidateQueries({ queryKey: queryKeys.materials });
-    setTitle("");
-    setSubject("");
-    setGrade("");
-    setDescription("");
-    setFile(null);
-    toast.success("Material published");
   }
 
   async function remove(id: string, path: string) {
-    await supabase.storage.from("materials").remove([path]);
-    const { error } = await supabase.from("materials").delete().eq("id", id);
-    if (error) {
-      toast.error("Delete failed", { description: error.message });
-      return;
+    if (!isAdmin || removing || !window.confirm("Remove this material and its file permanently?")) return;
+    setRemoving(id);
+    try {
+      await removeMaterial({
+        removeFile: async () => {
+          const { error } = await supabase.storage.from("materials").remove([path]);
+          if (error) throw error;
+        },
+        removeRecord: async () => {
+          const { data: deleted, error } = await supabase.from("materials").delete().eq("id", id).select("id");
+          if (error) throw error;
+          if (!deleted?.length) throw new Error("The material could not be removed. Please check your administrator access.");
+        },
+      });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.materials });
+      toast.success("Material removed");
+    } catch (error) {
+      toast.error("Could not remove material", { description: error instanceof Error ? error.message : "Please try again." });
+    } finally {
+      setRemoving(null);
     }
-    await queryClient.invalidateQueries({ queryKey: queryKeys.materials });
-    toast.success("Material removed");
   }
 
   if (!isAdmin) {
@@ -196,7 +211,9 @@ function AdminMaterials() {
             <Label htmlFor="m-file">File</Label>
             <Input
               id="m-file"
+              ref={fileInput}
               type="file"
+              accept={ALLOWED_EXTENSIONS.map((ext) => `.${ext}`).join(",")}
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               required
             />
@@ -205,12 +222,17 @@ function AdminMaterials() {
             </p>
           </div>
           <Button type="submit" disabled={busy} className="w-fit">
-            <UploadCloud className="size-4" /> Publish material
+            <UploadCloud className="size-4" /> {busy ? "Publishing…" : "Publish material"}
           </Button>
         </form>
       </Card>
 
-      {isLoading ? (
+      {listError ? (
+        <Card role="alert" className="rounded-2xl p-5">
+          <p>Could not load materials. Please try again.</p>
+          <Button variant="outline" onClick={() => void refetch()}>Retry</Button>
+        </Card>
+      ) : isLoading ? (
         <RowSkeleton />
       ) : materials.length === 0 ? (
         <EmptyState icon={Library} title="No materials uploaded yet" />
@@ -230,10 +252,11 @@ function AdminMaterials() {
               <Button
                 size="sm"
                 variant="ghost"
+                disabled={removing !== null}
                 onClick={() => void remove(m.id, m.storage_path)}
                 aria-label={`Delete ${m.title}`}
               >
-                <Trash2 className="size-4" />
+                <Trash2 className="size-4" /> {removing === m.id ? "Removing…" : "Remove"}
               </Button>
             </Card>
           ))}

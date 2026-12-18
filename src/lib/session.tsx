@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 
@@ -31,8 +31,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
+  const accountRequest = useRef(0);
 
   const loadAccount = useCallback(async (userId: string | undefined) => {
+    const request = ++accountRequest.current;
     if (!userId) {
       setProfile(null);
       setSubscription(null);
@@ -44,6 +46,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       supabase.from("subscriptions").select("*").eq("user_id", userId).maybeSingle(),
       supabase.from("user_roles").select("role").eq("user_id", userId),
     ]);
+    if (request !== accountRequest.current) return;
     setProfile((profileRes.data as Profile | null) ?? null);
     setSubscription((subRes.data as Subscription | null) ?? null);
     setIsAdmin((rolesRes.data ?? []).some((r) => r.role === "admin"));
@@ -55,6 +58,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // Listener is registered before the initial read so no event is missed.
     const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!active) return;
+      setLoading(true);
+      setProfile(null);
+      setSubscription(null);
+      setIsAdmin(false);
       setSession(nextSession);
       // Defer the profile fetch out of the auth callback to avoid deadlocks.
       setTimeout(() => {
@@ -76,6 +83,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [loadAccount]);
 
   const signOut = useCallback(async () => {
+    ++accountRequest.current;
     await supabase.auth.signOut();
     setProfile(null);
     setSubscription(null);

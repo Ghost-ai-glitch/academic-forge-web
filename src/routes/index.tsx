@@ -15,8 +15,14 @@ import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { WaitingRoom } from "@/components/waiting-room";
+import { FullPageLoader } from "@/components/loaders";
+import { useSession } from "@/lib/session";
+import { canEnterWorkspace } from "@/lib/approval";
 
 export const Route = createFileRoute("/")({
+  validateSearch: (search: Record<string, unknown>): { application?: "submitted" } =>
+    search["application"] === "submitted" ? { application: "submitted" } : {},
   head: () => ({
     meta: [
       { title: "EduCore — Secure tutoring platform for students & tutors" },
@@ -26,6 +32,8 @@ export const Route = createFileRoute("/")({
           "Share notes, past papers, assignments and announcements with your students. Subscription-controlled access, admin dashboard and a private file library.",
       },
       { property: "og:title", content: "EduCore — Secure tutoring platform for students & tutors" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       {
         property: "og:description",
         content:
@@ -70,6 +78,11 @@ const FEATURES = [
 ];
 
 function Landing() {
+  const { session, loading, profile, isAdmin } = useSession();
+  const { application } = Route.useSearch();
+  if (loading) return <FullPageLoader label="Checking your account" />;
+  if (session && !canEnterWorkspace(isAdmin, profile?.status)) return <WaitingRoom />;
+
   return (
     <div className="bg-background relative min-h-screen">
       <div className="mesh-backdrop" aria-hidden />
@@ -94,6 +107,13 @@ function Landing() {
       </header>
 
       <main>
+        {application === "submitted" && !session && (
+          <Card role="status" className="glass-panel mx-auto mt-6 max-w-xl gap-2 rounded-2xl p-6 text-center">
+            <h2 className="text-lg font-semibold">Application submitted</h2>
+            <p className="text-muted-foreground text-sm">Your account is awaiting administrator approval. If you receive an email confirmation link, confirm your email first. The study workspace stays locked until your application is approved.</p>
+            <Button asChild variant="outline"><Link to="/auth" search={{ mode: "signin" }}>Sign in to check approval</Link></Button>
+          </Card>
+        )}
         <section className="mx-auto w-full max-w-6xl px-4 pt-16 pb-20 sm:px-6 lg:pt-24">
           <div className="animate-rise mx-auto max-w-3xl text-center">
             <span className="border-primary/25 bg-primary/10 text-primary inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold">

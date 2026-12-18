@@ -32,6 +32,8 @@ export const Route = createFileRoute("/auth")({
       },
       { property: "og:title", content: "Sign in — EduCore" },
       { property: "og:description", content: "Access your EduCore study library." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AuthPage,
@@ -48,7 +50,7 @@ const signUpSchema = z.object({
 function AuthPage() {
   const { mode } = Route.useSearch();
   const navigate = useNavigate();
-  const { session, loading } = useSession();
+  const { session, loading, profile, isAdmin } = useSession();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -61,8 +63,10 @@ function AuthPage() {
   const strength = checkPassword(password);
 
   useEffect(() => {
-    if (!loading && session) void navigate({ to: "/dashboard", replace: true });
-  }, [loading, session, navigate]);
+    if (!loading && session) {
+      void navigate({ to: isAdmin || profile?.status === "active" ? "/dashboard" : "/", replace: true });
+    }
+  }, [loading, session, profile?.status, isAdmin, navigate]);
 
   function setMode(next: "signin" | "signup") {
     setErrors({});
@@ -83,7 +87,7 @@ function AuthPage() {
       return;
     }
     toast.success("Welcome back");
-    void navigate({ to: "/dashboard", replace: true });
+    // The session gate sends unapproved applicants to the home page.
   }
 
   async function handleSignUp(event: React.FormEvent) {
@@ -116,10 +120,11 @@ function AuthPage() {
       toast.error("Could not create your account", { description: error.message });
       return;
     }
-    toast.success("Account created", {
-      description: "An administrator will approve your access shortly.",
+    toast.success("Application submitted", {
+      description: "Your account is awaiting administrator approval. You cannot access the study workspace yet.",
+      duration: 10000,
     });
-    void navigate({ to: "/dashboard", replace: true });
+    void navigate({ to: "/", search: { application: "submitted" }, replace: true });
   }
 
   async function handleGoogle() {

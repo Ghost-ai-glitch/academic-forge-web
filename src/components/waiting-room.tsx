@@ -1,5 +1,6 @@
 import { Clock, LogOut, RefreshCcw, ShieldAlert } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -44,7 +45,7 @@ export function WaitingRoom() {
               ? "An administrator has suspended access to this account. Please reach out to your tutor to have it restored."
               : "Thanks for registering" +
                 (profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : "") +
-                ". Your account is waiting for administrator approval. You'll get full access to the library, announcements and downloads as soon as it's approved."}
+                ". Your application is awaiting administrator approval. You cannot access the dashboard, library or announcements until your account is approved. Check your approval status here before signing in again."}
           </p>
 
           <div className="border-border/60 bg-muted/30 mt-6 rounded-2xl border p-4 text-left">
@@ -59,8 +60,13 @@ export function WaitingRoom() {
             disabled={busy}
             onClick={async () => {
               setBusy(true);
-              await refresh();
-              setBusy(false);
+              try {
+                await refresh();
+              } catch {
+                toast.error("Could not check approval. Please try again.");
+              } finally {
+                setBusy(false);
+              }
             }}
           >
             <RefreshCcw className={busy ? "size-4 animate-spin" : "size-4"} />
